@@ -87,7 +87,7 @@ body::before {
 }
 
 .subtitle {
-    font-size: 1.1rem;
+    font-size: 1.3rem;
     color: var(--secondary-color);
     font-style: italic;
     position: relative;
@@ -390,7 +390,7 @@ button {
 
 .person-name {
     font-family: 'Crimson Pro', serif;
-    font-size: 1.1rem;
+    font-size: 1.5rem;
     font-weight: 700;
     color: var(--text-primary);
     margin-bottom: 6px;
@@ -407,14 +407,14 @@ button {
 }
 
 .person-info {
-    font-size: 0.85rem;
+    font-size: 0.95rem;
     color: var(--text-secondary);
     text-align: center;
     margin-bottom: 4px;
 }
 
 .person-notes {
-    font-size: 0.8rem;
+    font-size: 0.9rem;
     color: var(--text-secondary);
     font-style: italic;
     text-align: center;
@@ -436,6 +436,11 @@ button {
 
 .tree-line.horizontal {
     height: 3px;
+}
+
+/* Đường nối vợ chồng màu đỏ */
+.tree-line.spouse-connection {
+    background: var(--accent-color);
 }
 
 .delete-btn {

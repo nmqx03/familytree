@@ -21,6 +21,9 @@ class FamilyTree {
         this.maxHistorySize = 50;
         this.isUndoRedoAction = false;
         
+        // Flag để kiểm soát notification
+        this.notificationShown = false;
+        
         this.init();
         this.loadFromStorage();
         this.setupKeyboardShortcuts();
@@ -29,40 +32,8 @@ class FamilyTree {
     init() {
         this.setupEventListeners();
         this.setupSearchableSelects();
-        this.setupNameInputCapitalization();
         this.updateDropdowns();
         this.renderTree();
-    }
-
-    // Hàm tự động in hoa chữ cái đầu mỗi từ
-    capitalizeWords(text) {
-        return text.toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
-    }
-
-    setupNameInputCapitalization() {
-        // Các input tên cần tự động capitalize
-        const nameInputs = [
-            'memberName',
-            'spouseName',
-            'editMemberName',
-            'editSpouseNameInput'
-        ];
-
-        nameInputs.forEach(inputId => {
-            const input = document.getElementById(inputId);
-            if (input) {
-                input.addEventListener('input', (e) => {
-                    const cursorPos = e.target.selectionStart;
-                    const oldValue = e.target.value;
-                    const newValue = this.capitalizeWords(oldValue);
-                    
-                    if (oldValue !== newValue) {
-                        e.target.value = newValue;
-                        e.target.setSelectionRange(cursorPos, cursorPos);
-                    }
-                });
-            }
-        });
     }
 
     setupEventListeners() {
@@ -801,11 +772,11 @@ class FamilyTree {
             const spouse = spouses[0];
             const spouseY = y + nodeHeight + verticalGap;
             
-            // Vẽ đường xuống từ người chính đến vợ/chồng (không vẽ thừa)
+            // Vẽ đường xuống từ người chính đến vợ/chồng (màu đỏ)
             this.drawLine(container,
                 x + nodeWidth / 2, y + nodeHeight,
                 x + nodeWidth / 2, spouseY,
-                'vertical'
+                'vertical', true  // true = đường nối vợ chồng
             );
 
             // Vẽ node vợ/chồng
@@ -927,18 +898,18 @@ class FamilyTree {
             }
             const lastBranchCenterX = lastBranchStartX + branchWidths[branchWidths.length - 1] / 2;
 
-            // Vẽ đường dọc từ người chính xuống đến đường ngang
+            // Vẽ đường dọc từ người chính xuống đến đường ngang (màu đỏ - nối vợ chồng)
             this.drawLine(container,
                 x + nodeWidth / 2, y + nodeHeight,
                 x + nodeWidth / 2, currentY - 50,
-                'vertical'
+                'vertical', true  // true = đường nối vợ chồng
             );
             
-            // Vẽ đường ngang nối các nhánh - SỬA LỖI: từ center nhánh đầu đến center nhánh cuối
+            // Vẽ đường ngang nối các nhánh - SỬA LỖI: từ center nhánh đầu đến center nhánh cuối (màu đỏ - nối vợ chồng)
             this.drawLine(container,
                 firstBranchCenterX, currentY - 50,
                 lastBranchCenterX, currentY - 50,
-                'horizontal'
+                'horizontal', true  // true = đường nối vợ chồng
             );
 
             // Vẽ từng nhánh vợ/chồng
@@ -949,11 +920,11 @@ class FamilyTree {
                 const branchCenterX = branchX + branchWidth / 2;
                 const spouseX = branchCenterX - nodeWidth / 2;
 
-                // SỬA LỖI: Vẽ đường dọc vào chính giữa node spouse
+                // SỬA LỖI: Vẽ đường dọc vào chính giữa node spouse (màu đỏ - nối vợ chồng)
                 this.drawLine(container,
                     branchCenterX, currentY - 50,
                     branchCenterX, currentY,
-                    'vertical'
+                    'vertical', true  // true = đường nối vợ chồng
                 );
 
                 // Vẽ node vợ/chồng
@@ -1228,9 +1199,14 @@ class FamilyTree {
         return node;
     }
 
-    drawLine(container, x1, y1, x2, y2, type) {
+    drawLine(container, x1, y1, x2, y2, type, isSpouseConnection = false) {
         const line = document.createElement('div');
         line.className = `tree-line ${type}`;
+        
+        // Thêm class spouse-connection nếu là đường nối vợ chồng
+        if (isSpouseConnection) {
+            line.classList.add('spouse-connection');
+        }
 
         if (type === 'horizontal') {
             line.style.left = Math.min(x1, x2) + 'px';
@@ -1338,28 +1314,57 @@ class FamilyTree {
         if (member.isSpouse) {
             member.spouseOf = newParentId;
         } else {
-            // Lưu parentId cũ để kiểm tra
             const oldParentId = member.parentId;
-            member.parentId = newParentId;
-            member.motherSpouseId = newSpouseParentId;
             
-            // SỬA: Chỉ thay đổi isMainTree nếu KHÔNG PHẢI là người gốc ban đầu
-            // Người gốc ban đầu: isMainTree = true và oldParentId = null
-            const isOriginalRoot = member.isMainTree === true && oldParentId === null;
+            // Kiểm tra xem member có phải là người đứng đầu cây gia phả không
+            // Người đứng đầu = người không có cha/mẹ và không phải vợ/chồng (thế hệ 1)
+            const isTreeRoot = !oldParentId && !member.isSpouse;
             
-            if (!isOriginalRoot) {
-                // Nếu đang ở khu "chờ xử lý" và được gán cha/mẹ -> chuyển vào sơ đồ chính
-                if (member.isMainTree === false && newParentId) {
-                    member.isMainTree = true;
+            // Nếu đang là người đứng đầu và thêm cha/mẹ mới
+            if (isTreeRoot && newParentId) {
+                // Cha/mẹ mới sẽ trở thành người đứng đầu
+                const newParent = this.members.find(m => m.id === newParentId);
+                if (newParent) {
+                    // Chuyển cha/mẹ từ "chờ xử lý" vào cây chính
+                    newParent.isMainTree = true;
                 }
-                // Nếu xóa cha/mẹ -> chuyển về khu "chờ xử lý"
-                else if (!newParentId && oldParentId) {
-                    member.isMainTree = false;
-                }
-            }
-            // Nếu là người gốc ban đầu, luôn giữ isMainTree = true
-            else {
+                
+                // Cập nhật parentId cho member
+                member.parentId = newParentId;
+                member.motherSpouseId = newSpouseParentId;
                 member.isMainTree = true;
+                
+                // Lưu ngay để tính toán thế hệ
+                this.saveToStorage();
+                
+                // Thông báo người dùng
+                this.showNotification('Đã cập nhật! Cha/mẹ mới đã trở thành người đứng đầu cây gia phả.');
+            } else {
+                // Trường hợp thông thường
+                member.parentId = newParentId;
+                member.motherSpouseId = newSpouseParentId;
+                
+                if (newParentId) {
+                    // Có cha/mẹ -> chuyển vào cây chính
+                    member.isMainTree = true;
+                    
+                    // Nếu cha/mẹ đang ở "chờ xử lý", chuyển vào cây chính
+                    const parent = this.members.find(m => m.id === newParentId);
+                    if (parent && parent.isMainTree === false) {
+                        parent.isMainTree = true;
+                    }
+                } else {
+                    // Không có cha/mẹ
+                    // Kiểm tra xem có phải người gốc duy nhất không
+                    const rootMembers = this.members.filter(m => !m.parentId && !m.isSpouse);
+                    if (rootMembers.length === 1 && rootMembers[0].id === memberId) {
+                        // Là người gốc duy nhất -> giữ isMainTree = true
+                        member.isMainTree = true;
+                    } else {
+                        // Không phải người gốc duy nhất -> chuyển về "chờ xử lý"
+                        member.isMainTree = false;
+                    }
+                }
             }
         }
         
@@ -1367,10 +1372,14 @@ class FamilyTree {
 
         this.saveToStorage();
         this.saveState();
-        this.updateDropdowns(); // Cập nhật dropdown ngay lập tức
+        this.updateDropdowns();
         this.renderTree();
         document.getElementById('editModal').style.display = 'none';
-        this.showNotification('Đã cập nhật thông tin!');
+        
+        if (!this.notificationShown) {
+            this.showNotification('Đã cập nhật thông tin!');
+        }
+        this.notificationShown = false;
     }
 
     deleteMember(memberId) {
@@ -1919,6 +1928,8 @@ class FamilyTree {
     }
 
     showNotification(message) {
+        this.notificationShown = true;
+        
         const notification = document.createElement('div');
         notification.textContent = message;
         notification.style.cssText = `
