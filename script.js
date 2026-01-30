@@ -70,6 +70,9 @@ class FamilyTree {
         canvas.addEventListener('touchmove', (e) => this.handleTouchMove(e), { passive: false });
         canvas.addEventListener('touchend', (e) => this.handleTouchEnd(e), { passive: false });
 
+        // Mouse wheel zoom
+        canvas.addEventListener('wheel', (e) => this.handleWheel(e), { passive: false });
+
         // Search
         document.getElementById('searchName').addEventListener('input', (e) => {
             this.searchMembers(e.target.value);
@@ -619,7 +622,7 @@ class FamilyTree {
 
         mainTreeRoots.forEach((root, index) => {
             const width = this.renderPerson(content, root, currentX, startY);
-            currentX += width + 100;
+            currentX += width + 150;  // Tăng từ 100 lên 150
         });
 
         // Vẽ khu vực chờ xử lý
@@ -678,8 +681,8 @@ class FamilyTree {
     renderPerson(container, person, x, y) {
         const nodeWidth = 250;
         const nodeHeight = 144;
-        const verticalGap = 120;
-        const horizontalGap = 80;
+        const verticalGap = 180;  // Tăng từ 120 lên 180
+        const horizontalGap = 160;  // Tăng từ 120 lên 160 để tránh node con cháu dính nhau
 
         // Vẽ node người chính
         const personNode = this.createPersonNode(person);
@@ -1032,8 +1035,8 @@ class FamilyTree {
     }
 
     calculatePersonWidth(person) {
-        const nodeWidth = 180;
-        const horizontalGap = 80;
+        const nodeWidth = 250;  // Khớp với nodeWidth trong renderPerson
+        const horizontalGap = 160;  // Tăng từ 120 lên 160 để tránh node con cháu dính nhau
 
         // Lấy vợ/chồng
         const spouses = this.members
@@ -1612,8 +1615,33 @@ class FamilyTree {
     }
 
     zoom(factor) {
+        // Lấy kích thước của canvas
+        const canvas = document.getElementById('treeCanvas');
+        if (!canvas) return;
+        
+        const rect = canvas.getBoundingClientRect();
+        
+        // Tính toán trung tâm viewport
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        
+        // Tính toán tọa độ world tại tâm viewport
+        const worldX = (centerX - this.translateX) / this.scale;
+        const worldY = (centerY - this.translateY) / this.scale;
+        
+        // Lưu scale cũ
+        const oldScale = this.scale;
+        
+        // Cập nhật scale
         this.scale *= factor;
-        this.scale = Math.max(0.1, Math.min(3, this.scale));
+        this.scale = Math.max(0.1, Math.min(5, this.scale)); // Tăng max zoom từ 3 lên 5
+        
+        // Điều chỉnh translate để giữ tâm viewport cố định
+        if (this.scale !== oldScale) {
+            this.translateX = centerX - worldX * this.scale;
+            this.translateY = centerY - worldY * this.scale;
+        }
+        
         this.updateTransform();
     }
 
@@ -1683,7 +1711,7 @@ class FamilyTree {
             
             // Calculate new scale
             let newScale = this.initialScale * scaleChange;
-            newScale = Math.max(0.1, Math.min(3, newScale));
+            newScale = Math.max(0.1, Math.min(5, newScale)); // Tăng max zoom từ 3 lên 5
             
             // Get the center point between two touches
             const centerX = (this.touches[0].clientX + this.touches[1].clientX) / 2;
@@ -1691,15 +1719,15 @@ class FamilyTree {
             
             // Calculate the point relative to the canvas before scaling
             const rect = e.target.getBoundingClientRect();
-            const x = (centerX - rect.left - this.translateX) / this.scale;
-            const y = (centerY - rect.top - this.translateY) / this.scale;
+            const worldX = (centerX - rect.left - this.translateX) / this.scale;
+            const worldY = (centerY - rect.top - this.translateY) / this.scale;
             
             // Update scale
             this.scale = newScale;
             
             // Adjust translate to keep the center point fixed
-            this.translateX = centerX - rect.left - x * this.scale;
-            this.translateY = centerY - rect.top - y * this.scale;
+            this.translateX = centerX - rect.left - worldX * this.scale;
+            this.translateY = centerY - rect.top - worldY * this.scale;
             
             this.updateTransform();
         }
@@ -1724,6 +1752,47 @@ class FamilyTree {
         const dx = touch1.clientX - touch2.clientX;
         const dy = touch1.clientY - touch2.clientY;
         return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    handleWheel(e) {
+        // Ngăn chặn hành vi scroll mặc định
+        e.preventDefault();
+        
+        // Bỏ qua nếu click vào node
+        if (e.target.closest('.person-node')) return;
+        
+        // Xác định hướng zoom với tốc độ zoom tốt hơn
+        // deltaY > 0 = scroll xuống = zoom out
+        // deltaY < 0 = scroll lên = zoom in
+        const zoomIntensity = 0.1;
+        const delta = e.deltaY > 0 ? (1 - zoomIntensity) : (1 + zoomIntensity);
+        
+        // Lấy vị trí chuột tương đối với canvas
+        const rect = e.currentTarget.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        
+        // Tính toán tọa độ điểm trên canvas (world coordinates) trước khi zoom
+        // Công thức: world_coords = (screen_coords - translate) / scale
+        const worldX = (mouseX - this.translateX) / this.scale;
+        const worldY = (mouseY - this.translateY) / this.scale;
+        
+        // Lưu scale cũ để kiểm tra
+        const oldScale = this.scale;
+        
+        // Cập nhật scale mới với giới hạn
+        this.scale *= delta;
+        this.scale = Math.max(0.1, Math.min(5, this.scale)); // Tăng max zoom từ 3 lên 5
+        
+        // Chỉ điều chỉnh translate nếu scale thực sự thay đổi
+        if (this.scale !== oldScale) {
+            // Điều chỉnh translate để giữ điểm chuột cố định
+            // Công thức: new_translate = screen_coords - world_coords * new_scale
+            this.translateX = mouseX - worldX * this.scale;
+            this.translateY = mouseY - worldY * this.scale;
+        }
+        
+        this.updateTransform();
     }
 
     saveToStorage() {
