@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sơ Đồ Phả Hệ </title>
+    <link rel="stylesheet" href="style.css">
+    <link rel ="icon" type="image/jpg" href="images/logo.jpg">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Sơ Đồ Phả Hệ Họ Nguyễn</h1>
+            <p class="subtitle"></p>
+        </header>
+         <div class="tree-container">
+            <div class="zoom-controls">
+                <button id="undoBtn" title="Hoàn tác (Ctrl+Z)">↶</button>
+                <button id="redoBtn" title="Làm lại (Ctrl+Y)">↷</button>
+                <button id="zoomIn">+</button>
+                <button id="zoomReset">Reset</button>
+                <button id="zoomOut">−</button>
+            </div>
+            <div id="treeCanvas" class="tree-canvas"></div>
+        </div>
+        <div class="controls-panel">
+            <div class="form-section">
+                <h2>Thêm Thành Viên</h2>
+                <form id="addMemberForm">
+                    <div class="form-group">
+                        <label for="memberName">Họ và tên:</label>
+                        <input type="text" id="memberName" required autocomplete="off" maxlength="30">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="memberGender">Giới tính:</label>
+                        <select id="memberGender" required>
+                            <option value="male">Nam</option>
+                            <option value="female">Nữ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="birthYear">Năm sinh:</label>
+                        <input type="text" id="birthYear" placeholder="" autocomplete="off" maxlength="4">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="deathYear">Năm mất:</label>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                            <input type="checkbox" id="isDeceased" style="width: auto; margin: 0;">
+                            <label for="isDeceased" style="margin: 0; cursor: pointer;">Đã mất</label>
+                        </div>
+                        <input type="text" id="deathYear" placeholder="Nhập năm mất..." autocomplete="off" maxlength="4">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="parentId">Chọn cha/mẹ:</label>
+                        <div class="searchable-select" id="parentSelectContainer">
+                            <input type="text" class="select-search" id="parentSearch" placeholder="Tìm hoặc chọn..." autocomplete="off">
+                            <div class="select-options" id="parentOptions"></div>
+                        </div>
+                        <input type="hidden" id="parentId">
+                        <div id="childrenInfo" style="margin-top: 8px; font-size: 0.85rem; color: var(--text-secondary); font-style: italic;"></div>
+                    </div>
+
+                    <div class="form-group" id="spouseParentGroup" style="display: none;" autocomplete="off">
+                        <label for="spouseParentId">Chọn Cha/Mẹ:</label>
+                        <div class="searchable-select" id="spouseParentSelectContainer">
+                            <input type="text" class="select-search" id="spouseParentSearch" placeholder="Chọn vợ/chồng..."autocomplete="off">
+                            <div class="select-options" id="spouseParentOptions"></div>
+                        </div>
+                        <input type="hidden" id="spouseParentId">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Ghi chú:</label>
+                        <textarea id="notes" rows="2" placeholder="Tối đa 18 kí tự." autocomplete="off" maxlength="18"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Thêm thành viên</button>
+                </form>
+            </div>
+
+            <div class="form-section">
+                <h2>Thêm Vợ/Chồng</h2>
+                <form id="addSpouseForm">
+                    <div class="form-group">
+                        <label for="spouseMemberId">Chọn Vợ/Chồng:</label>
+                        <div class="searchable-select" id="spouseMemberSelectContainer">
+                            <input type="text" class="select-search" id="spouseMemberSearch" placeholder="Tìm hoặc chọn..." autocomplete="off">
+                            <div class="select-options" id="spouseMemberOptions"></div>
+                        </div>
+                        <input type="hidden" id="spouseMemberId">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseName">Tên vợ/chồng:</label>
+                        <input type="text" id="spouseName" required autocomplete="off" maxlength="30">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseBirthYear">Năm sinh:</label>
+                        <input type="text" id="spouseBirthYear" autocomplete="off" maxlength="4">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseDeathYear">Năm mất:</label>
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                            <input type="checkbox" id="spouseIsDeceased" style="width: auto; margin: 0;">
+                            <label for="spouseIsDeceased" style="margin: 0; cursor: pointer;">Đã mất</label>
+                        </div>
+                        <input type="text" id="spouseDeathYear" autocomplete="off" maxlength="4" placeholder="Nhập năm mất...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseNotes">Ghi chú:</label>
+                        <textarea id="spouseNotes" rows="2" placeholder="Tối đa 18 kí tự." autocomplete="off" maxlength="18"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-secondary">Thêm vợ/chồng</button>
+                </form>
+            </div>
+
+            <div class="form-section">
+                <h2>Tìm Kiếm Người</h2>
+                <div class="form-group">
+                    <label for="searchName">Tên người cần tìm:</label>
+                    <input type="text" id="searchName" placeholder="Nhập tên để tìm kiếm..." autocomplete="off">
+                </div>
+                <div id="searchResults"></div>
+            </div>
+
+            <div class="form-section">
+                <h2>Thống Kê Phả Hệ</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Tổng số người</div>
+                        <div class="stat-value" id="totalMembers">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Còn sống</div>
+                        <div class="stat-value" id="totalAlive">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Nam</div>
+                        <div class="stat-value male-stat" id="totalMales">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Nữ</div>
+                        <div class="stat-value female-stat" id="totalFemales">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Tổng số thế hệ</div>
+                        <div class="stat-value" id="totalGenerations">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">≤ 15 tuổi</div>
+                        <div class="stat-value" id="ageGroup1">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">16-64 tuổi</div>
+                        <div class="stat-value" id="ageGroup2">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">≥ 65 tuổi</div>
+                        <div class="stat-value" id="ageGroup3">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button id="resetBtn" class="btn-danger">Xóa toàn bộ dữ liệu</button>
+                <button id="exportBtn" class="btn-info">Xuất dữ liệu </button>
+                <button id="importBtn" class="btn-info">Nhập dữ liệu </button>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Sửa Thông Tin</h2>
+            <form id="editMemberForm">
+                <input type="hidden" id="editMemberId">
+                <div class="form-group">
+                    <label for="editMemberName">Họ và tên:</label>
+                    <input type="text" id="editMemberName" required maxlength="30" autocomplete="off">
+                </div>
+                
+                <div class="form-group">
+                    <label for="editMemberGender">Giới tính:</label>
+                    <select id="editMemberGender" required>
+                        <option value="male">Nam</option>
+                        <option value="female">Nữ</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="editBirthYear">Năm sinh:</label>
+                    <input type="text" id="editBirthYear" maxlength="4" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="editDeathYear">Năm mất:</label>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                        <input type="checkbox" id="editIsDeceased" style="width: auto; margin: 0;">
+                        <label for="editIsDeceased" style="margin: 0; cursor: pointer;">Đã mất</label>
+                    </div>
+                    <input type="text" id="editDeathYear" maxlength="4" placeholder="Nhập năm mất..."autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="editParentId">Chọn Cha/Mẹ:</label>
+                    <div class="searchable-select" id="editParentSelectContainer">
+                        <input type="text" class="select-search" id="editParentSearch" placeholder="Tìm hoặc chọn..." autocomplete="off">
+                        <div class="select-options" id="editParentOptions"></div>
+                    </div>
+                    <input type="hidden" id="editParentId">
+                </div>
+
+                <div class="form-group" id="editSpouseParentGroup" style="display: none;">
+                    <label for="editSpouseParentId">Chọn Cha/Mẹ:</label>
+                    <div class="searchable-select" id="editSpouseParentSelectContainer">
+                        <input type="text" class="select-search" id="editSpouseParentSearch" placeholder="Chọn vợ/chồng..." autocomplete="off">
+                        <div class="select-options" id="editSpouseParentOptions"></div>
+                    </div>
+                    <input type="hidden" id="editSpouseParentId">
+                </div>
+
+                <div class="form-group">
+                    <label for="editNotes">Ghi chú:</label>
+                    <textarea id="editNotes" rows="2" placeholder="Tối đa 18 kí tự." maxlength="18" autocomplete="off"></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary">Cập nhật</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Spouse Modal -->
+    <div id="editSpouseModal" class="modal">
+        <div class="modal-content">
+            <span class="close-spouse-modal">&times;</span>
+            <h2>Sửa Thông Tin Vợ/Chồng</h2>
+            <form id="editSpouseForm">
+                <input type="hidden" id="editSpouseMemberId">
+                <input type="hidden" id="editSpouseIndex">
+                
+                <div class="form-group">
+                    <label for="editSpouseNameInput">Họ và tên:</label>
+                    <input type="text" id="editSpouseNameInput" required maxlength="30" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="editSpouseBirthYear">Năm sinh:</label>
+                    <input type="text" id="editSpouseBirthYear" maxlength="4" autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="editSpouseDeathYear">Năm mất:</label>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                        <input type="checkbox" id="editSpouseIsDeceased" style="width: auto; margin: 0;">
+                        <label for="editSpouseIsDeceased" style="margin: 0; cursor: pointer;">Đã mất</label>
+                    </div>
+                    <input type="text" id="editSpouseDeathYear" maxlength="4" placeholder="Nhập năm mất..." autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label for="editSpouseNotes">Ghi chú:</label>
+                    <textarea id="editSpouseNotes" rows="2" placeholder="Tối đa 18 kí tự." maxlength="18" autocomplete="off"></textarea>
+                </div>
+                
+                <button type="submit" class="btn-primary">Cập nhật</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
