@@ -94,6 +94,28 @@ class FamilyTree {
         document.querySelector('.close-spouse-modal').addEventListener('click', () => {
             document.getElementById('editSpouseModal').style.display = 'none';
         });
+        
+        // Detail modal controls
+        document.querySelector('.close-detail-modal').addEventListener('click', () => {
+            document.getElementById('detailModal').style.display = 'none';
+        });
+        
+        // Close modals when clicking outside
+        window.addEventListener('click', (e) => {
+            const editModal = document.getElementById('editModal');
+            const spouseModal = document.getElementById('editSpouseModal');
+            const detailModal = document.getElementById('detailModal');
+            
+            if (e.target === editModal) {
+                editModal.style.display = 'none';
+            }
+            if (e.target === spouseModal) {
+                spouseModal.style.display = 'none';
+            }
+            if (e.target === detailModal) {
+                detailModal.style.display = 'none';
+            }
+        });
 
         // Edit form submit
         document.getElementById('editMemberForm').addEventListener('submit', (e) => {
@@ -184,9 +206,12 @@ class FamilyTree {
             const value = document.getElementById('parentId').value;
             this.updateChildrenInfo(value);
             this.updateSpouseParentDropdown(value);
+            this.updateChildOrderSelect(); // Thêm dòng này để tự động cập nhật thứ tự con
         });
 
-        this.initSearchableSelect('spouseMemberSearch', 'spouseMemberOptions', 'spouseMemberId');
+        this.initSearchableSelect('spouseMemberSearch', 'spouseMemberOptions', 'spouseMemberId', () => {
+            this.updateSpouseOrderSelect(); // Thêm dòng này để tự động cập nhật thứ tự vợ/chồng
+        });
         this.initSearchableSelect('editParentSearch', 'editParentOptions', 'editParentId', () => {
             const value = document.getElementById('editParentId').value;
             this.updateEditSpouseParentDropdown(value);
@@ -397,8 +422,10 @@ class FamilyTree {
         const gender = document.getElementById('memberGender').value;
         const birthYear = document.getElementById('birthYear').value.trim();
         const deathYear = document.getElementById('deathYear').value.trim();
+        const hometown = document.getElementById('hometown').value.trim();
         const parentId = document.getElementById('parentId').value;
         const spouseParentId = document.getElementById('spouseParentId').value;
+        const childOrder = document.getElementById('childOrder').value;
         const notes = document.getElementById('notes').value.trim();
 
         if (!name) {
@@ -430,8 +457,10 @@ class FamilyTree {
             gender: gender,
             birthYear: birthYear || null,
             deathYear: deathYear || null,
+            hometown: hometown || null,
             parentId: parentId ? parseInt(parentId) : null,
-            notes: notes.trim() !== '' ? notes.trim() : null,  // SỬA: Lưu notes nếu không rỗng
+            childOrder: childOrder ? parseInt(childOrder) : null,
+            notes: notes.trim() !== '' ? notes.trim() : null,
             isSpouse: false,
             spouseOf: null,
             spouseOrder: 0,
@@ -456,6 +485,7 @@ class FamilyTree {
         document.getElementById('spouseParentSearch').value = '';
         document.getElementById('childrenInfo').textContent = '';
         document.getElementById('spouseParentGroup').style.display = 'none';
+        document.getElementById('childOrderGroup').style.display = 'none';
     }
 
     addSpouse() {
@@ -463,7 +493,9 @@ class FamilyTree {
         const spouseName = document.getElementById('spouseName').value.trim();
         const spouseBirthYear = document.getElementById('spouseBirthYear').value.trim();
         const spouseDeathYear = document.getElementById('spouseDeathYear').value.trim();
-        const spouseNotes = document.getElementById('spouseNotes').value.trim(); // THÊM GHI CHÚ
+        const spouseHometown = document.getElementById('spouseHometown').value.trim();
+        const spouseOrder = document.getElementById('spouseOrder').value;
+        const spouseNotes = document.getElementById('spouseNotes').value.trim();
 
         if (!memberIdStr) {
             alert('Vui lòng chọn người cần thêm vợ/chồng!');
@@ -485,7 +517,7 @@ class FamilyTree {
 
         // Tính thứ tự vợ/chồng tiếp theo
         const existingSpouses = this.members.filter(m => m.spouseOf === memberId);
-        const nextOrder = existingSpouses.length;
+        const nextOrder = spouseOrder ? parseInt(spouseOrder) : existingSpouses.length;
 
         const newSpouse = {
             id: this.currentId++,
@@ -493,13 +525,14 @@ class FamilyTree {
             gender: member.gender === 'male' ? 'female' : 'male',
             birthYear: spouseBirthYear || null,
             deathYear: spouseDeathYear || null,
-            parentId: member.id, // Vợ/chồng có parentId là chồng/vợ
-            notes: spouseNotes.trim() !== '' ? spouseNotes.trim() : null, // SỬA: Lưu ghi chú đúng cách
+            hometown: spouseHometown || null,
+            parentId: member.id,
+            notes: spouseNotes.trim() !== '' ? spouseNotes.trim() : null,
             isSpouse: true,
             spouseOf: memberId,
             spouseOrder: nextOrder,
             motherSpouseId: null,
-            isMainTree: member.isMainTree // SỬA: Vợ/chồng cùng isMainTree với người kết hôn
+            isMainTree: member.isMainTree
         };
 
         this.members.push(newSpouse);
@@ -1167,12 +1200,28 @@ class FamilyTree {
             node.appendChild(infoDiv);
         }
 
-        // Hiển thị ghi chú nếu có (kiểm tra cả chuỗi rỗng)
-        if (person.notes && person.notes.trim() !== '') {
-            const notesDiv = document.createElement('div');
-            notesDiv.className = 'person-notes';
-            notesDiv.textContent = person.notes;
-            node.appendChild(notesDiv);
+        // Hiển thị thứ tự con hoặc thứ tự vợ/chồng
+        let orderText = '';
+        if (person.isSpouse) {
+            // Hiển thị thứ tự vợ/chồng
+            if (person.spouseOrder !== undefined && person.spouseOrder !== null) {
+                const partner = this.members.find(m => m.id === person.spouseOf);
+                if (partner) {
+                    orderText = partner.gender === 'male' ? `Vợ ${person.spouseOrder + 1}` : `Chồng ${person.spouseOrder + 1}`;
+                }
+            }
+        } else {
+            // Hiển thị thứ tự con
+            if (person.childOrder) {
+                orderText = `Con thứ ${person.childOrder}`;
+            }
+        }
+        
+        if (orderText) {
+            const orderDiv = document.createElement('div');
+            orderDiv.className = 'person-notes';
+            orderDiv.textContent = orderText;
+            node.appendChild(orderDiv);
         }
 
         // Nút sửa
@@ -1198,6 +1247,13 @@ class FamilyTree {
             this.deleteMember(person.id);
         };
         node.appendChild(deleteBtn);
+        
+        // Click vào node để xem chi tiết
+        node.addEventListener('click', (e) => {
+            if (!e.target.classList.contains('edit-btn') && !e.target.classList.contains('delete-btn')) {
+                this.showPersonDetail(person.id);
+            }
+        });
 
         return node;
     }
@@ -1233,6 +1289,7 @@ class FamilyTree {
         document.getElementById('editMemberGender').value = member.gender;
         document.getElementById('editBirthYear').value = member.birthYear || '';
         document.getElementById('editDeathYear').value = member.deathYear || '';
+        document.getElementById('editHometown').value = member.hometown || '';
         
         // Set checkbox năm mất
         const editIsDeceased = document.getElementById('editIsDeceased');
@@ -1255,6 +1312,7 @@ class FamilyTree {
                 }
                 document.getElementById('editParentSearch').value = displayText;
             }
+            document.getElementById('editChildOrderGroup').style.display = 'none';
         } else {
             document.getElementById('editParentId').value = member.parentId || '';
             if (member.parentId) {
@@ -1269,9 +1327,12 @@ class FamilyTree {
                 }
                 // Update spouse parent dropdown
                 this.updateEditSpouseParentDropdown(member.parentId);
+                // Update child order select
+                this.updateEditChildOrderSelect(member);
             } else {
                 document.getElementById('editParentSearch').value = '';
                 document.getElementById('editSpouseParentGroup').style.display = 'none';
+                document.getElementById('editChildOrderGroup').style.display = 'none';
             }
         }
         
@@ -1289,6 +1350,7 @@ class FamilyTree {
         document.getElementById('editSpouseNameInput').value = spouse.name;
         document.getElementById('editSpouseBirthYear').value = spouse.birthYear || '';
         document.getElementById('editSpouseDeathYear').value = spouse.deathYear || '';
+        document.getElementById('editSpouseHometown').value = spouse.hometown || '';
         document.getElementById('editSpouseNotes').value = spouse.notes || '';
         
         // Set checkbox năm mất
@@ -1296,6 +1358,9 @@ class FamilyTree {
         if (editSpouseIsDeceased) {
             editSpouseIsDeceased.checked = !!spouse.deathYear;
         }
+        
+        // Update spouse order select
+        this.updateEditSpouseOrderSelect(spouse);
 
         document.getElementById('editSpouseModal').style.display = 'block';
     }
@@ -1310,9 +1375,15 @@ class FamilyTree {
         member.gender = document.getElementById('editMemberGender').value;
         member.birthYear = document.getElementById('editBirthYear').value.trim() || null;
         member.deathYear = document.getElementById('editDeathYear').value.trim() || null;
+        member.hometown = document.getElementById('editHometown').value.trim() || null;
         
         const newParentId = document.getElementById('editParentId').value ? parseInt(document.getElementById('editParentId').value) : null;
         const newSpouseParentId = document.getElementById('editSpouseParentId').value ? parseInt(document.getElementById('editSpouseParentId').value) : null;
+        const childOrder = document.getElementById('editChildOrder').value;
+        
+        if (childOrder) {
+            member.childOrder = parseInt(childOrder);
+        }
         
         if (member.isSpouse) {
             member.spouseOf = newParentId;
@@ -2038,14 +2109,381 @@ class FamilyTree {
         spouse.name = document.getElementById('editSpouseNameInput').value.trim();
         spouse.birthYear = document.getElementById('editSpouseBirthYear').value.trim() || null;
         spouse.deathYear = document.getElementById('editSpouseDeathYear').value.trim() || null;
+        spouse.hometown = document.getElementById('editSpouseHometown').value.trim() || null;
         spouse.notes = document.getElementById('editSpouseNotes').value.trim() !== '' ? document.getElementById('editSpouseNotes').value.trim() : null;
+        
+        const newSpouseOrder = document.getElementById('editSpouseOrder').value;
+        if (newSpouseOrder) {
+            spouse.spouseOrder = parseInt(newSpouseOrder);
+        }
 
         this.saveToStorage();
         this.saveState();
-        this.updateDropdowns(); // Cập nhật dropdown ngay lập tức
+        this.updateDropdowns();
         this.renderTree();
         document.getElementById('editSpouseModal').style.display = 'none';
         this.showNotification('Đã cập nhật thông tin vợ/chồng!');
+    }
+    
+    // Cập nhật select thứ tự con
+    updateChildOrderSelect() {
+        const parentId = document.getElementById('parentId').value;
+        const childOrderGroup = document.getElementById('childOrderGroup');
+        const childOrderSelect = document.getElementById('childOrder');
+        
+        if (!parentId) {
+            childOrderGroup.style.display = 'none';
+            return;
+        }
+        
+        const parent = this.members.find(m => m.id === parseInt(parentId));
+        if (!parent) {
+            childOrderGroup.style.display = 'none';
+            return;
+        }
+        
+        const children = this.members.filter(m => m.parentId === parent.id && !m.isSpouse);
+        const existingOrders = children.map(c => c.childOrder || 0).filter(o => o > 0);
+        
+        childOrderGroup.style.display = 'block';
+        childOrderSelect.innerHTML = '<option value="">-- Chọn thứ tự --</option>';
+        
+        for (let i = 1; i <= children.length + 1; i++) {
+            if (!existingOrders.includes(i)) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Con thứ ${i}`;
+                childOrderSelect.appendChild(option);
+            }
+        }
+    }
+    
+    // Cập nhật select thứ tự con trong edit form
+    updateEditChildOrderSelect(member) {
+        const parentId = member.parentId;
+        const childOrderGroup = document.getElementById('editChildOrderGroup');
+        const childOrderSelect = document.getElementById('editChildOrder');
+        
+        if (!parentId) {
+            childOrderGroup.style.display = 'none';
+            return;
+        }
+        
+        const parent = this.members.find(m => m.id === parseInt(parentId));
+        if (!parent) {
+            childOrderGroup.style.display = 'none';
+            return;
+        }
+        
+        const children = this.members.filter(m => m.parentId === parent.id && !m.isSpouse && m.id !== member.id);
+        const existingOrders = children.map(c => c.childOrder || 0).filter(o => o > 0);
+        
+        childOrderGroup.style.display = 'block';
+        childOrderSelect.innerHTML = '<option value="">-- Chọn thứ tự --</option>';
+        
+        for (let i = 1; i <= children.length + 2; i++) {
+            if (!existingOrders.includes(i) || member.childOrder === i) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Con thứ ${i}`;
+                if (member.childOrder === i) {
+                    option.selected = true;
+                }
+                childOrderSelect.appendChild(option);
+            }
+        }
+    }
+    
+    // Cập nhật select thứ tự vợ
+    updateSpouseOrderSelect() {
+        const memberId = document.getElementById('spouseMemberId').value;
+        const spouseOrderSelect = document.getElementById('spouseOrder');
+        
+        if (!memberId) {
+            spouseOrderSelect.innerHTML = '<option value="">-- Chọn thứ tự --</option>';
+            return;
+        }
+        
+        const member = this.members.find(m => m.id === parseInt(memberId));
+        if (!member) return;
+        
+        const spouses = this.members.filter(m => m.spouseOf === member.id);
+        const existingOrders = spouses.map(s => s.spouseOrder || 0);
+        
+        spouseOrderSelect.innerHTML = '<option value="">-- Chọn thứ tự --</option>';
+        
+        for (let i = 0; i <= spouses.length; i++) {
+            if (!existingOrders.includes(i)) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = member.gender === 'male' ? `Vợ thứ ${i + 1}` : `Chồng thứ ${i + 1}`;
+                spouseOrderSelect.appendChild(option);
+            }
+        }
+    }
+    
+    // Cập nhật select thứ tự vợ trong edit form
+    updateEditSpouseOrderSelect(spouse) {
+        const memberId = spouse.spouseOf;
+        const spouseOrderSelect = document.getElementById('editSpouseOrder');
+        
+        if (!memberId) {
+            spouseOrderSelect.innerHTML = '<option value="">-- Chọn thứ tự --</option>';
+            return;
+        }
+        
+        const member = this.members.find(m => m.id === parseInt(memberId));
+        if (!member) return;
+        
+        const spouses = this.members.filter(m => m.spouseOf === member.id && m.id !== spouse.id);
+        const existingOrders = spouses.map(s => s.spouseOrder || 0);
+        
+        spouseOrderSelect.innerHTML = '<option value="">-- Chọn thứ tự --</option>';
+        
+        for (let i = 0; i <= spouses.length + 1; i++) {
+            if (!existingOrders.includes(i) || spouse.spouseOrder === i) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = member.gender === 'male' ? `Vợ thứ ${i + 1}` : `Chồng thứ ${i + 1}`;
+                if (spouse.spouseOrder === i) {
+                    option.selected = true;
+                }
+                spouseOrderSelect.appendChild(option);
+            }
+        }
+    }
+    
+    // Hiển thị chi tiết người
+    showPersonDetail(memberId) {
+        const member = this.members.find(m => m.id === memberId);
+        if (!member) return;
+        
+        const modal = document.getElementById('detailModal');
+        const content = document.getElementById('detailContent');
+        
+        let html = `<div class="detail-section">`;
+        
+        // Thông tin cơ bản
+        html += `<div class="detail-group">`;
+        html += `<h3>Thông Tin Cá Nhân</h3>`;
+        html += `<div class="info-grid">`;
+        html += `<div class="info-item"><span class="info-label">Họ và tên:</span><span class="info-value">${member.name}</span></div>`;
+        html += `<div class="info-item"><span class="info-label">Giới tính:</span><span class="info-value">${member.gender === 'male' ? 'Nam' : 'Nữ'}</span></div>`;
+        if (member.birthYear) html += `<div class="info-item"><span class="info-label">Năm sinh:</span><span class="info-value">${member.birthYear}</span></div>`;
+        if (member.deathYear) html += `<div class="info-item"><span class="info-label">Năm mất:</span><span class="info-value">${member.deathYear}</span></div>`;
+        if (member.hometown) html += `<div class="info-item"><span class="info-label">Quê quán:</span><span class="info-value">${member.hometown}</span></div>`;
+        
+        // Thế hệ
+        const generationMap = this.calculateAllGenerations();
+        const generation = generationMap.get(member.id);
+        if (generation) html += `<div class="info-item"><span class="info-label">Đời:</span><span class="info-value">Thế hệ thứ ${generation}</span></div>`;
+        html += `</div>`;
+        html += `</div>`;
+        
+        // Cha mẹ
+        if (member.parentId && !member.isSpouse) {
+            const parent = this.members.find(m => m.id === member.parentId);
+            if (parent) {
+                html += `<div class="detail-group">`;
+                html += `<h3>Cha/Mẹ</h3>`;
+                html += `<div class="info-grid">`;
+                html += `<div class="info-item"><span class="info-label">${parent.gender === 'male' ? 'Cha' : 'Mẹ'}:</span><span class="info-value">${parent.name}`;
+                if (parent.birthYear || parent.deathYear) {
+                    html += ` (${parent.birthYear || '?'} - ${parent.deathYear || 'nay'})`;
+                }
+                html += `</span></div>`;
+                
+                // Mẹ (nếu có nhiều vợ)
+                if (member.motherSpouseId) {
+                    const mother = this.members.find(m => m.id === member.motherSpouseId);
+                    if (mother) {
+                        html += `<div class="info-item"><span class="info-label">Mẹ:</span><span class="info-value">${mother.name}`;
+                        if (mother.birthYear || mother.deathYear) {
+                            html += ` (${mother.birthYear || '?'} - ${mother.deathYear || 'nay'})`;
+                        }
+                        html += `</span></div>`;
+                    }
+                }
+                
+                // Thứ tự con
+                if (member.childOrder) {
+                    html += `<div class="info-item"><span class="info-label">Thứ tự:</span><span class="info-value">Con thứ ${member.childOrder}</span></div>`;
+                }
+                html += `</div>`;
+                html += `</div>`;
+            }
+        }
+        
+        // Helper function để tính thứ tự con trai/con gái
+        const getChildGenderOrder = (children, child) => {
+            const sameGender = children.filter(c => c.gender === child.gender)
+                .sort((a, b) => (a.childOrder || 999) - (b.childOrder || 999));
+            const index = sameGender.findIndex(c => c.id === child.id);
+            return index + 1;
+        };
+        
+        // Vợ/Chồng - với thông tin con cái của mỗi người
+        if (!member.isSpouse) {
+            const spouses = this.members.filter(m => m.spouseOf === member.id).sort((a, b) => a.spouseOrder - b.spouseOrder);
+            if (spouses.length > 0) {
+                html += `<div class="detail-group">`;
+                html += `<h3>Vợ/Chồng</h3>`;
+                
+                spouses.forEach((spouse, index) => {
+                    html += `<div class="spouse-section">`;
+                    const spouseLabel = spouses.length === 1 
+                        ? `${member.gender === 'male' ? 'Vợ' : 'Chồng'}`
+                        : `${member.gender === 'male' ? 'Vợ' : 'Chồng'} ${spouse.spouseOrder + 1}`;
+                    
+                    let spouseInfo = spouse.name;
+                    if (spouse.birthYear || spouse.deathYear) {
+                        spouseInfo += ` (${spouse.birthYear || '?'} - ${spouse.deathYear || 'nay'})`;
+                    }
+                    if (spouse.hometown) spouseInfo += ` - ${spouse.hometown}`;
+                    
+                    html += `<div class="info-item spouse-header"><span class="info-label">${spouseLabel}:</span><span class="info-value">${spouseInfo}</span></div>`;
+                    
+                    // Con cái của vợ/chồng này - sắp xếp theo thứ tự từ lớn đến nhỏ
+                    const spouseChildren = this.members.filter(m => 
+                        m.parentId === member.id && 
+                        !m.isSpouse && 
+                        (!m.motherSpouseId || m.motherSpouseId === spouse.id)
+                    ).sort((a, b) => {
+                        const orderA = a.childOrder || 999;
+                        const orderB = b.childOrder || 999;
+                        return orderA - orderB;
+                    });
+                    
+                    if (spouseChildren.length > 0) {
+                        const maleCount = spouseChildren.filter(c => c.gender === 'male').length;
+                        const femaleCount = spouseChildren.filter(c => c.gender === 'female').length;
+                        
+                        html += `<div class="info-item"><span class="info-label">Con cái:</span><span class="info-value">Gồm ${maleCount} nam, ${femaleCount} nữ</span></div>`;
+                        html += `<div class="info-grid children-grid">`;
+                        spouseChildren.forEach(child => {
+                            const genderOrder = getChildGenderOrder(spouseChildren, child);
+                            const genderText = child.gender === 'male' ? 'trai' : 'gái';
+                            let childLabel;
+                            
+                            if (genderOrder === 1) {
+                                childLabel = `Con ${genderText} cả`;
+                            } else {
+                                childLabel = `Con ${genderText} thứ ${genderOrder}`;
+                            }
+                            
+                            let childInfo = `${child.name}`;
+                            if (child.birthYear || child.deathYear) {
+                                childInfo += ` (${child.birthYear || '?'} - ${child.deathYear || 'nay'})`;
+                            }
+                            
+                            // Vợ/chồng của con
+                            const childSpouses = this.members.filter(m => m.spouseOf === child.id);
+                            if (childSpouses.length > 0) {
+                                childInfo += ` - Cưới: `;
+                                childSpouses.forEach((sp, idx) => {
+                                    if (idx > 0) childInfo += ', ';
+                                    childInfo += sp.name;
+                                    if (sp.birthYear || sp.deathYear) {
+                                        childInfo += ` (${sp.birthYear || '?'} - ${sp.deathYear || 'nay'})`;
+                                    }
+                                });
+                            }
+                            
+                            html += `<div class="info-item child-item"><span class="info-label">${childLabel}:</span><span class="info-value">${childInfo}</span></div>`;
+                        });
+                        html += `</div>`;
+                    }
+                    html += `</div>`;
+                });
+                
+                html += `</div>`;
+            }
+        } else {
+            // Nếu là spouse, hiển thị thông tin về chồng/vợ và con cái
+            const partner = this.members.find(m => m.id === member.spouseOf);
+            if (partner) {
+                html += `<div class="detail-group">`;
+                html += `<h3>${partner.gender === 'male' ? 'Chồng' : 'Vợ'}</h3>`;
+                html += `<div class="info-grid">`;
+                html += `<div class="info-item"><span class="info-label">${partner.gender === 'male' ? 'Chồng' : 'Vợ'}:</span><span class="info-value">${partner.name}`;
+                if (partner.birthYear || partner.deathYear) {
+                    html += ` (${partner.birthYear || '?'} - ${partner.deathYear || 'nay'})`;
+                }
+                if (partner.hometown) html += ` - ${partner.hometown}`;
+                html += `</span></div>`;
+                html += `</div>`;
+                html += `</div>`;
+                
+                // Con cái - sắp xếp theo thứ tự từ lớn đến nhỏ
+                const children = this.members.filter(m => 
+                    m.parentId === partner.id && 
+                    !m.isSpouse && 
+                    (!m.motherSpouseId || m.motherSpouseId === member.id)
+                ).sort((a, b) => {
+                    const orderA = a.childOrder || 999;
+                    const orderB = b.childOrder || 999;
+                    return orderA - orderB;
+                });
+                
+                if (children.length > 0) {
+                    const maleCount = children.filter(c => c.gender === 'male').length;
+                    const femaleCount = children.filter(c => c.gender === 'female').length;
+                    
+                    html += `<div class="detail-group">`;
+                    html += `<h3>Con Cái</h3>`;
+                    html += `<div class="info-grid">`;
+                    html += `<div class="info-item"><span class="info-label">Tổng số:</span><span class="info-value">Gồm ${maleCount} nam, ${femaleCount} nữ</span></div>`;
+                    html += `</div>`;
+                    html += `<div class="info-grid children-grid">`;
+                    children.forEach(child => {
+                        const genderOrder = getChildGenderOrder(children, child);
+                        const genderText = child.gender === 'male' ? 'trai' : 'gái';
+                        let childLabel;
+                        
+                        if (genderOrder === 1) {
+                            childLabel = `Con ${genderText} cả`;
+                        } else {
+                            childLabel = `Con ${genderText} thứ ${genderOrder}`;
+                        }
+                        
+                        let childInfo = `${child.name}`;
+                        if (child.birthYear || child.deathYear) {
+                            childInfo += ` (${child.birthYear || '?'} - ${child.deathYear || 'nay'})`;
+                        }
+                        
+                        // Vợ/chồng của con
+                        const childSpouses = this.members.filter(m => m.spouseOf === child.id);
+                        if (childSpouses.length > 0) {
+                            childInfo += ` - Cưới: `;
+                            childSpouses.forEach((sp, idx) => {
+                                if (idx > 0) childInfo += ', ';
+                                childInfo += sp.name;
+                                if (sp.birthYear || sp.deathYear) {
+                                    childInfo += ` (${sp.birthYear || '?'} - ${sp.deathYear || 'nay'})`;
+                                }
+                            });
+                        }
+                        
+                        html += `<div class="info-item child-item"><span class="info-label">${childLabel}:</span><span class="info-value">${childInfo}</span></div>`;
+                    });
+                    html += `</div>`;
+                    html += `</div>`;
+                }
+            }
+        }
+        
+        // Ghi chú - hiển thị ở cuối cùng
+        if (member.notes) {
+            html += `<div class="detail-group">`;
+            html += `<h3>Ghi chú</h3>`;
+            html += `<div class="info-grid"><div class="info-item info-notes"><span class="info-value">${member.notes}</span></div></div>`;
+            html += `</div>`;
+        }
+        
+        html += `</div>`;
+        
+        content.innerHTML = html;
+        modal.style.display = 'block';
     }
 }
 

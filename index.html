@@ -55,6 +55,11 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="hometown">Quê quán:</label>
+                        <input type="text" id="hometown" placeholder="Nhập quê quán..." autocomplete="off" maxlength="50">
+                    </div>
+
+                    <div class="form-group">
                         <label for="parentId">Chọn cha/mẹ:</label>
                         <div class="searchable-select" id="parentSelectContainer">
                             <input type="text" class="select-search" id="parentSearch" placeholder="Tìm hoặc chọn..." autocomplete="off">
@@ -62,6 +67,13 @@
                         </div>
                         <input type="hidden" id="parentId">
                         <div id="childrenInfo" style="margin-top: 8px; font-size: 0.85rem; color: var(--text-secondary); font-style: italic;"></div>
+                    </div>
+
+                    <div class="form-group" id="childOrderGroup" style="display: none;">
+                        <label for="childOrder">Là con thứ:</label>
+                        <select id="childOrder">
+                            <option value="">-- Chọn thứ tự --</option>
+                        </select>
                     </div>
 
                     <div class="form-group" id="spouseParentGroup" style="display: none;" autocomplete="off">
@@ -75,7 +87,7 @@
 
                     <div class="form-group">
                         <label for="notes">Ghi chú:</label>
-                        <textarea id="notes" rows="2" placeholder="Tối đa 18 kí tự." autocomplete="off" maxlength="18"></textarea>
+                        <textarea id="notes" rows="3" placeholder="Tối đa 250 ký tự." autocomplete="off" maxlength="250"></textarea>
                     </div>
 
                     <button type="submit" class="btn-primary">Thêm thành viên</button>
@@ -114,8 +126,20 @@
                     </div>
 
                     <div class="form-group">
+                        <label for="spouseHometown">Quê quán:</label>
+                        <input type="text" id="spouseHometown" placeholder="Nhập quê quán..." autocomplete="off" maxlength="50">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="spouseOrder">Là vợ/chồng thứ:</label>
+                        <select id="spouseOrder">
+                            <option value="">-- Chọn thứ tự --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
                         <label for="spouseNotes">Ghi chú:</label>
-                        <textarea id="spouseNotes" rows="2" placeholder="Tối đa 18 kí tự." autocomplete="off" maxlength="18"></textarea>
+                        <textarea id="spouseNotes" rows="3" placeholder="Tối đa 250 ký tự." autocomplete="off" maxlength="250"></textarea>
                     </div>
 
                     <button type="submit" class="btn-secondary">Thêm vợ/chồng</button>
@@ -213,12 +237,24 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="editHometown">Quê quán:</label>
+                    <input type="text" id="editHometown" placeholder="Nhập quê quán..." autocomplete="off" maxlength="50">
+                </div>
+
+                <div class="form-group">
                     <label for="editParentId">Chọn Cha/Mẹ:</label>
                     <div class="searchable-select" id="editParentSelectContainer">
                         <input type="text" class="select-search" id="editParentSearch" placeholder="Tìm hoặc chọn..." autocomplete="off">
                         <div class="select-options" id="editParentOptions"></div>
                     </div>
                     <input type="hidden" id="editParentId">
+                </div>
+
+                <div class="form-group" id="editChildOrderGroup" style="display: none;">
+                    <label for="editChildOrder">Là con thứ:</label>
+                    <select id="editChildOrder">
+                        <option value="">-- Chọn thứ tự --</option>
+                    </select>
                 </div>
 
                 <div class="form-group" id="editSpouseParentGroup" style="display: none;">
@@ -232,7 +268,7 @@
 
                 <div class="form-group">
                     <label for="editNotes">Ghi chú:</label>
-                    <textarea id="editNotes" rows="2" placeholder="Tối đa 18 kí tự." maxlength="18" autocomplete="off"></textarea>
+                    <textarea id="editNotes" rows="3" placeholder="Tối đa 250 ký tự." maxlength="250" autocomplete="off"></textarea>
                 </div>
 
                 <button type="submit" class="btn-primary">Cập nhật</button>
@@ -269,12 +305,33 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="editSpouseHometown">Quê quán:</label>
+                    <input type="text" id="editSpouseHometown" placeholder="Nhập quê quán..." autocomplete="off" maxlength="50">
+                </div>
+
+                <div class="form-group">
+                    <label for="editSpouseOrder">Là vợ/chồng thứ:</label>
+                    <select id="editSpouseOrder">
+                        <option value="">-- Chọn thứ tự --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label for="editSpouseNotes">Ghi chú:</label>
-                    <textarea id="editSpouseNotes" rows="2" placeholder="Tối đa 18 kí tự." maxlength="18" autocomplete="off"></textarea>
+                    <textarea id="editSpouseNotes" rows="3" placeholder="Tối đa 250 ký tự." maxlength="250" autocomplete="off"></textarea>
                 </div>
                 
                 <button type="submit" class="btn-primary">Cập nhật</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content detail-modal-content">
+            <span class="close-detail-modal">&times;</span>
+            <h2>Thông Tin Chi Tiết</h2>
+            <div id="detailContent"></div>
         </div>
     </div>
 
